@@ -1,0 +1,13 @@
+# Секреты никогда не попадают в образ — они передаются при запуске (--env-file).
+.env
+
+.git
+.venv
+.vscode
+.pytest_cache
+.ruff_cache
+**/__pycache__
+eval.log
+
+# UI собирается и запускается отдельно.
+web
