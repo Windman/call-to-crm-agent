@@ -1,15 +1,16 @@
 import inspect
 import os
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import anthropic
 from dotenv import load_dotenv
 
 from call_to_crm_agent import fake_data
 from call_to_crm_agent.agent import run_agent
-from call_to_crm_agent.hubspot import HubSpotClient, HubSpotCRM
+from call_to_crm_agent.hubspot import DEFAULT_TIMEZONE, HubSpotClient, HubSpotCRM
 
 
 def main() -> None:
@@ -33,9 +34,23 @@ def main() -> None:
     run_agent(
         client,
         crm,
-        build_system_prompt(date.today()),
+        build_system_prompt(business_today()),
         transcript,
     )
+
+
+def business_timezone() -> ZoneInfo:
+    name = os.environ.get("BUSINESS_TIMEZONE")
+    if not name:  # не задана или пустая строка
+        return DEFAULT_TIMEZONE
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError, ValueError:  # опечатка или мусор
+        raise RuntimeError(f"Unknown BUSINESS_TIMEZONE: {name}") from None
+
+
+def business_today() -> date:
+    return datetime.now(business_timezone()).date()
 
 
 def build_system_prompt(today: date) -> str:
@@ -223,4 +238,4 @@ def build_hubspot_crm(token: str | None) -> HubSpotCRM:
     if token is None:
         sys.exit("No HubSpot token found")
 
-    return HubSpotCRM(HubSpotClient(token=token))
+    return HubSpotCRM(HubSpotClient(token=token), timezone=business_timezone())

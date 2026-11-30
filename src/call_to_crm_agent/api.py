@@ -3,7 +3,6 @@ import os
 import queue
 import threading
 from collections.abc import Iterator
-from datetime import date
 from functools import cache
 from typing import Annotated
 
@@ -14,7 +13,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from call_to_crm_agent import build_system_prompt, fake_data
+from call_to_crm_agent import (
+    build_system_prompt,
+    business_timezone,
+    business_today,
+    fake_data,
+)
 from call_to_crm_agent.agent import AgentRun, run_agent
 from call_to_crm_agent.crm import CRM
 from call_to_crm_agent.hubspot import HubSpotClient, HubSpotCRM
@@ -69,7 +73,9 @@ def create_run(
     client: Annotated[anthropic.Anthropic, Depends(get_client)],
     crm: Annotated[CRM, Depends(get_crm)],
 ) -> AgentRun:
-    return run_agent(client, crm, build_system_prompt(date.today()), request.transcript)
+    return run_agent(
+        client, crm, build_system_prompt(business_today()), request.transcript
+    )
 
 
 @cache
@@ -77,7 +83,7 @@ def get_hubspot_crm() -> HubSpotCRM:
     token = os.environ.get("HUBSPOT_TOKEN")
     if not token:
         raise RuntimeError("HUBSPOT_TOKEN is not set")
-    return HubSpotCRM(HubSpotClient(token=token))
+    return HubSpotCRM(HubSpotClient(token=token), timezone=business_timezone())
 
 
 def sse_event(event: str, data: str) -> str:
@@ -97,7 +103,7 @@ def stream_run(
             agent_run = run_agent(
                 client,
                 crm,
-                build_system_prompt(date.today()),
+                build_system_prompt(business_today()),
                 request.transcript,
                 on_step=lambda step: events.put(
                     sse_event("step", step.model_dump_json())

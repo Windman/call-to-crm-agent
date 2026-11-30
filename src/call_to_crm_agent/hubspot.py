@@ -10,11 +10,11 @@ from call_to_crm_agent.crm import Contact, Note, Task
 from call_to_crm_agent.phones import to_e164, to_search_key
 
 TASK_DUE_TIME = time(9)
-DEFAULT_TIMEZONE = ZoneInfo("Asia/Tbilisi")
 ASSOCIATIONTYPEID_NOTE = 202
 ASSOCIATIONTYPEID_TASK = 204
 MAX_ATTEMPTS = 3
 MAX_RETRY_DELAY = 10.0
+DEFAULT_TIMEZONE = ZoneInfo("Asia/Tbilisi")
 
 
 def to_contact(result: dict) -> Contact:
